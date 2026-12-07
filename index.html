@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>POS Incident Drill | Retail Support Lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: #edf2ff;
+      background: #0b1021;
+      --muted: #aab7d1;
+      --line: #354360;
+      --green: #83e9bc;
+      --amber: #ffcc91;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    header {
+      border-bottom: 1px solid #26334f;
+      background: #11192f;
+    }
+    .shell { width: min(1056px, calc(100% - 48px)); margin-inline: auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 66px;
+      font-weight: 650;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border: 1px solid #8b9ef6;
+      border-radius: 9px;
+      background: #273562;
+      color: #dee5ff;
+    }
+    .mark::before {
+      content: "";
+      width: 15px;
+      height: 11px;
+      border-top: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      box-shadow: inset 0 2px #273562, inset 0 4px currentColor;
+    }
+    .demo-tag {
+      color: #c5cfff;
+      border: 1px solid #536394;
+      background: #19234a;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: .79rem;
+      white-space: nowrap;
+    }
+    main { padding: 40px 0 44px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2.35rem, 6vw, 3.65rem); line-height: 1.03; letter-spacing: -.06em; }
+    .hero p { color: var(--muted); font-size: 1.09rem; line-height: 1.5; margin-top: 12px; }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-block: 28px 18px;
+    }
+    .metric { border: 1px solid var(--line); background: #131c33; border-radius: 14px; padding: 15px 19px; }
+    .metric dt { color: var(--muted); font-size: .86rem; }
+    .metric dd { margin: 2px 0 0; font-size: 1.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .metric.online dd { color: var(--green); }
+    .metric.has-issues { background: #322518; border-color: #a67a4d; }
+    .metric.has-issues dd { color: var(--amber); }
+    .console { background: #131c33; border: 1px solid var(--line); border-radius: 17px; overflow: hidden; }
+    .action-panel { padding: 19px 22px; background: #182440; border-bottom: 1px solid var(--line); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      appearance: none;
+      border: 1px solid #6276a0;
+      border-radius: 8px;
+      padding: 9px 15px;
+      min-height: 42px;
+      color: inherit;
+      background: #1a2846;
+      font: 650 .91rem/1.2 "Segoe UI", system-ui, sans-serif;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.16); }
+    button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    button:disabled { background: #1a2339; color: #98a5bf; border-color: #515e77; cursor: default; }
+    #simulate:not(:disabled), #recover:not(:disabled) { color: #0c1534; background: #a9bbff; border-color: #a9bbff; }
+    #issues-only[aria-pressed="true"] { color: #fff; background: #394e96; border-color: #a9bbff; }
+    .feedback {
+      margin-top: 13px;
+      min-height: 1.4em;
+      font-size: .88rem;
+      line-height: 1.4;
+      color: #cfdbf4;
+    }
+    .ledger { padding: 18px 22px 9px; }
+    .ledger-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+    h2 { font-size: 1.12rem; font-weight: 675; }
+    #visible-count { color: var(--muted); font-size: .83rem; text-align: right; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; table-layout: fixed; }
+    thead th { color: var(--muted); font-weight: 550; font-size: .79rem; text-align: left; }
+    th, td { padding: 12px 7px; text-align: left; border-bottom: 1px solid var(--line); }
+    th:first-child { width: 43%; }
+    td:first-child { font-weight: 650; }
+    th:last-child { width: 26%; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .terminal { color: #c3cee5; font-variant-numeric: tabular-nums; }
+    .status {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 4px 9px;
+      color: var(--green);
+      background: #163a35;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .status.offline { color: var(--amber); background: #492d1d; }
+    .empty { margin: 0; padding: 21px 7px; color: var(--muted); font-size: .91rem; }
+    @media (max-width: 540px) {
+      .shell { width: calc(100% - 24px); }
+      main { padding-top: 29px; }
+      .summary { gap: 6px; margin-top: 19px; }
+      .metric { padding: 9px 9px; }
+      .metric dd { font-size: 1.45rem; }
+      .action-panel, .ledger { padding-inline: 11px; }
+      th, td { padding-inline: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="shell topbar">
+      <span class="brand"><span class="mark" aria-hidden="true"></span>Retail Support Lab</span>
+      <span class="demo-tag">Offline demo</span>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="hero">
+      <h1>POS incident drill</h1>
+      <p>Find the affected checkout terminal and confirm that service has recovered.</p>
+    </div>
+
+    <dl class="summary" aria-label="Status across all stores">
+      <div class="metric"><dt>Stores</dt><dd>3</dd></div>
+      <div class="metric online"><dt>Online</dt><dd id="online-count">3</dd></div>
+      <div class="metric" id="issue-metric"><dt>Open issues</dt><dd id="issue-count">0</dd></div>
+    </dl>
+
+    <section class="console" aria-labelledby="terminal-heading">
+      <div class="action-panel">
+        <div class="actions">
+          <button type="button" id="simulate">Simulate POS Outage</button>
+          <button type="button" id="issues-only" aria-pressed="false">Issues Only</button>
+          <button type="button" id="recover" disabled>Recover</button>
+        </div>
+        <p class="feedback" role="status" id="feedback">All checkout terminals are online.</p>
+      </div>
+      <div class="ledger">
+        <div class="ledger-heading">
+          <h2 id="terminal-heading">Checkout terminals</h2>
+          <p id="visible-count">Showing 3 of 3</p>
+        </div>
+        <table id="terminals" aria-labelledby="terminal-heading">
+          <thead><tr><th scope="col">Store</th><th scope="col">Device</th><th scope="col">Status</th></tr></thead>
+          <tbody id="terminal-rows"></tbody>
+        </table>
+        <p class="empty" id="empty" hidden>No open issues. Turn off Issues Only to see all terminals.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const stores = [
+      { name: "Demo Store Aster", terminal: "POS-01" },
+      { name: "Demo Store Birch", terminal: "POS-02" },
+      { name: "Demo Store Cedar", terminal: "POS-03" }
+    ];
+    const affectedStore = stores[1];
+    let outage = false;
+    let issuesOnly = false;
+
+    const simulate = document.getElementById("simulate");
+    const filter = document.getElementById("issues-only");
+    const recover = document.getElementById("recover");
+    const feedback = document.getElementById("feedback");
+    const table = document.getElementById("terminals");
+    const rows = document.getElementById("terminal-rows");
+    const empty = document.getElementById("empty");
+
+    function render(message) {
+      const issues = outage ? 1 : 0;
+      const visible = issuesOnly ? (outage ? [affectedStore] : []) : stores;
+
+      document.getElementById("online-count").textContent = stores.length - issues;
+      document.getElementById("issue-count").textContent = issues;
+      document.getElementById("issue-metric").classList.toggle("has-issues", outage);
+      document.getElementById("visible-count").textContent = "Showing " + visible.length + " of " + stores.length;
+
+      rows.replaceChildren();
+      for (const store of visible) {
+        const offline = outage && store === affectedStore;
+        const row = rows.insertRow();
+        row.insertCell().textContent = store.name;
+        const device = row.insertCell();
+        device.className = "terminal";
+        device.textContent = store.terminal;
+        const status = document.createElement("span");
+        status.className = offline ? "status offline" : "status";
+        status.textContent = offline ? "Offline" : "Online";
+        row.insertCell().append(status);
+      }
+
+      table.hidden = visible.length === 0;
+      empty.hidden = visible.length !== 0;
+      filter.setAttribute("aria-pressed", String(issuesOnly));
+      simulate.disabled = outage;
+      recover.disabled = !outage;
+      feedback.textContent = message;
+    }
+
+    function incidentMessage() {
+      return outage ? "POS-02 at Demo Store Birch is offline." : "All checkout terminals are online.";
+    }
+
+    simulate.addEventListener("click", () => {
+      outage = true;
+      render(incidentMessage());
+      filter.focus();
+    });
+    filter.addEventListener("click", () => {
+      issuesOnly = !issuesOnly;
+      render(issuesOnly && outage ? "Showing the affected terminal at Demo Store Birch." : incidentMessage());
+    });
+    recover.addEventListener("click", () => {
+      outage = false;
+      render("POS-02 at Demo Store Birch is back online. All three terminals are operational.");
+      filter.focus();
+    });
+    render(incidentMessage());
+  </script>
+</body>
+</html>
