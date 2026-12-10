@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>RETAIL STORE MONITOR v1.7.5 · Interactive Portfolio Demo</title>
+<style>
+/* ============================================================
+   Retail Store Monitoring 1.7.5 — 유선형(Streamlined) UI, 포트폴리오 데모
+   Palette / status semantics: 사내 관제 앱 UI 기준
+   ============================================================ */
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+:root{
+  /* palette (ui_style.COLORS) */
+  --canvas:#f3f5f7; --surface:#ffffff; --panel:#f5f7fa;
+  --text:#233044; --muted:#586579; --border:#d8dee6; --border-soft:#e8edf3;
+  --accent:#25354b; --active:#354966; --focus:#2563eb;
+  --danger:#b4323d; --danger-bg:#fff2f3; --success:#247557; --success-bg:#eef7f3;
+  --dayoff:#735c8c; --dayoff-bg:#f7f5fa; --warning:#835c16; --warning-bg:#fff8e8;
+  --selected:#e0f2fe; --selected-text:#163754;
+
+  /* streamlined tokens */
+  --r-xl:20px; --r-lg:16px; --r-md:12px; --r-sm:10px; --r-pill:999px;
+  --sh-1:0 1px 2px rgba(35,48,68,.05), 0 1px 1px rgba(35,48,68,.03);
+  --sh-2:0 2px 4px rgba(35,48,68,.04), 0 10px 26px -16px rgba(35,48,68,.26);
+  --sh-3:0 24px 48px -20px rgba(20,32,50,.30), 0 2px 8px rgba(20,32,50,.06);
+  --ease:cubic-bezier(.22,.68,.28,1);
+  --hdr-h:72px;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--text); background:var(--canvas);
+  font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:13px; line-height:1.45; letter-spacing:-.1px;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  background-image:
+    radial-gradient(1100px 520px at 6% -12%, #e9eef7 0%, rgba(233,238,247,0) 62%),
+    radial-gradient(900px 480px at 102% -6%, #edf1f8 0%, rgba(237,241,248,0) 60%);
+  background-attachment:fixed;
+}
+button{font:inherit; color:inherit; border:0; background:none; cursor:pointer; letter-spacing:inherit}
+input{font:inherit; color:inherit}
+::selection{background:var(--selected); color:var(--selected-text)}
+:focus-visible{outline:2px solid var(--focus); outline-offset:2px; border-radius:8px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#d3dae4;border-radius:99px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#bcc6d3;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- shell ---------- */
+.app{height:100dvh; display:flex; flex-direction:column; min-height:0}
+.page{flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; padding:14px 28px 0; max-width:1680px; width:100%; margin:0 auto}
+
+/* ---------- top bar ---------- */
+.topbar{
+  height:var(--hdr-h); flex:none; display:flex; align-items:center; gap:20px;
+  padding:0 28px; background:rgba(255,255,255,.86); backdrop-filter:blur(14px) saturate(1.1);
+  border-bottom:1px solid var(--border-soft); box-shadow:0 1px 0 rgba(35,48,68,.02), 0 6px 20px -18px rgba(35,48,68,.5);
+  position:relative; z-index:30;
+}
+.brand{display:flex; align-items:center; gap:13px; min-width:0}
+.brand-mark{
+  width:44px; height:44px; flex:none; display:grid; place-items:center;
+  background:linear-gradient(160deg,#ffffff,#f2f5fa); border:1px solid var(--border-soft);
+  border-radius:13px; box-shadow:var(--sh-1), inset 0 1px 0 #fff;
+}
+.brand-mark img{height:31px; width:auto; display:block}
+.brand-text{min-width:0}
+.brand-title{
+  font-family:Georgia,"Times New Roman",serif; font-size:19px; font-weight:700; letter-spacing:.14em;
+  line-height:1.1; color:var(--text); white-space:nowrap;
+}
+.brand-sub{
+  margin-top:3px; font-size:10px; letter-spacing:.18em; color:var(--muted); font-weight:600;
+  display:flex; align-items:center; gap:7px; white-space:nowrap;
+}
+.ver{
+  font-family:"Noto Sans Mono CJK KR",Consolas,monospace; letter-spacing:0; font-size:9.5px;
+  padding:1.5px 6px; bordercolor:var(--border); border:1px solid var(--border); border-radius:var(--r-pill);
+  color:var(--muted); background:#fbfcfe;
+}
+.topbar-right{margin-left:auto; display:flex; align-items:center; gap:14px; min-width:0}
+.sync{
+  display:flex; align-items:center; gap:7px; padding:6px 12px 6px 10px; border-radius:var(--r-pill);
+  background:#f7f9fc; border:1px solid var(--border-soft); font-size:11.5px; color:var(--muted);
+  white-space:nowrap;
+}
+.sync b{color:var(--text); font-variant-numeric:tabular-nums; font-weight:700; letter-spacing:0}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#2aa179;box-shadow:0 0 0 3px rgba(42,161,121,.14);animation:pulse 2.4s var(--ease) infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.86)}}
+.actions{display:flex; align-items:center; gap:8px}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 15px;
+  border-radius:var(--r-pill); background:#fff; border:1px solid var(--border);
+  color:var(--text); font-size:12.5px; font-weight:700; white-space:nowrap;
+  box-shadow:0 1px 1px rgba(35,48,68,.03);
+  transition:background .18s var(--ease), border-color .18s var(--ease), box-shadow .22s var(--ease), transform .18s var(--ease), color .18s;
+}
+.btn:hover{background:var(--panel); border-color:#c9d2de; box-shadow:var(--sh-2); transform:translateY(-1px)}
+.btn:active{transform:translateY(0); box-shadow:inset 0 1px 2px rgba(35,48,68,.10); background:#eef2f7}
+.btn--primary{
+  background:linear-gradient(150deg,#2c3f58,#25354b 62%,#213047); color:#fff; border-color:#1e2c40;
+  box-shadow:0 1px 2px rgba(20,32,50,.22), 0 8px 18px -12px rgba(20,32,50,.75), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.btn--primary:hover{background:linear-gradient(150deg,#354966,#2b3d56 62%,#25354b); border-color:#1a2739}
+.btn--primary:active{background:#25354b}
+.btn .gi{display:inline-block; line-height:1; font-size:13px; transition:transform .5s var(--ease)}
+.btn.is-busy .gi{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn--ghost{background:transparent; border-color:transparent; color:var(--muted); height:28px; padding:0 9px; font-weight:600; font-size:12px}
+.btn--ghost:hover{background:#eef2f7; color:var(--text); border-color:transparent; box-shadow:none; transform:none}
+.btn--soft{background:#f7f9fc; border-color:var(--border-soft); color:var(--text); height:32px; padding:0 13px; font-weight:600; font-size:12px}
+.btn--soft:hover{background:#eef2f8; border-color:#ccd5e1}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; flex:none}
+.kpi{
+  position:relative; overflow:hidden; text-align:left; padding:14px 16px 13px;
+  background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--r-lg);
+  box-shadow:var(--sh-1); transition:transform .24s var(--ease), box-shadow .24s var(--ease), border-color .24s var(--ease);
+  display:flex; flex-direction:column; gap:6px; min-width:0;
+}
+.kpi::after{
+  content:""; position:absolute; inset:0 0 auto; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);
+}
+.kpi:hover{transform:translateY(-2px); box-shadow:var(--sh-2); border-color:#dfe6ef}
+.kpi.is-active{border-color:#b9c8dc; box-shadow:0 0 0 3px rgba(37,53,75,.07), var(--sh-2)}
+.kpi-top{display:flex; align-items:center; gap:8px; min-height:22px}
+.kpi-label{font-size:11.5px; font-weight:700; color:var(--muted); letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kpi-label b{color:var(--text); font-size:11.5px; letter-spacing:.06em}
+.kpi-main{display:flex; align-items:flex-end; justify-content:space-between; gap:10px}
+.kpi-value{display:flex; align-items:baseline; gap:5px; min-width:0}
+.kpi-value b{
+  font-size:31px; line-height:1; font-weight:800; letter-spacing:-.03em; color:var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+.kpi-value .unit{font-size:12px; font-weight:700; color:var(--muted); letter-spacing:0}
+.kpi-value .of{font-size:15px; font-weight:700; color:#93a1b3; padding:0 1px 2px}
+.kpi-value .den{font-size:18px; font-weight:800; color:#5a6980; font-variant-numeric:tabular-nums; letter-spacing:-.02em}
+.kpi-break{
+  display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px; color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.kpi-break b{font-weight:800; color:var(--text)}
+.kpi-break .bi,.kpi-break .k-ok,.kpi-break .k-off,.kpi-break .k-day,.kpi-break .k-unk{display:inline-flex; align-items:center; gap:5px}
+.kpi-break .sep{color:#c3ccd8}
+.kpi-break .k-ok b{color:var(--success)}
+.kpi-break .k-off b{color:var(--danger)}
+.kpi-break .k-day b{color:var(--dayoff)}
+.kpi-break .k-unk b{color:var(--warning)}
+.dot{width:6px;height:6px;border-radius:50%;flex:none;display:inline-block}
+.dot.ok{background:var(--success)} .dot.off{background:var(--danger)} .dot.day{background:var(--dayoff)} .dot.unk{background:#c99a2e}
+
+/* accent bar for the aggregate card */
+.kpi--all::before{
+  content:""; position:absolute; left:0; top:14px; bottom:14px; width:3px; border-radius:0 3px 3px 0;
+  background:linear-gradient(180deg,#3d5474,#25354b 55%,#1d2a3d);
+}
+.kpi--all{padding-left:18px}
+.kpi--all .kpi-hint{
+  margin-left:auto; font-size:10px; font-weight:700; color:#8d9bad; letter-spacing:.02em;
+  display:inline-flex; align-items:center; gap:3px; padding:2px 7px; border-radius:var(--r-pill);
+  background:#f5f8fc; border:1px solid #eef2f8; transition:color .2s,background .2s
+}
+.kpi--all:hover .kpi-hint{color:var(--accent); background:#eef3fa; border-color:#e2e9f3}
+
+/* ring */
+.ring{
+  --p:0; --ring-color:var(--success);
+  width:50px; height:50px; flex:none; border-radius:50%; position:relative;
+  background:conic-gradient(var(--ring-color) calc(var(--p) * 1%), #eaeff6 0);
+  transition:--p 1s var(--ease);
+  display:grid; place-items:center;
+}
+.ring::after{content:""; position:absolute; inset:7px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(35,48,68,.05)}
+.ring span{position:relative; z-index:1; font-size:10.5px; font-weight:800; color:#33445c; letter-spacing:-.03em; font-variant-numeric:tabular-nums}
+.ring.is-busy{animation:ringPulse .9s var(--ease)}
+@keyframes ringPulse{50%{opacity:.45; transform:scale(.94)}}
+.mini-refresh{
+  width:24px; height:24px; border-radius:50%; display:grid; place-items:center; margin-left:auto;
+  color:#7a8798; background:#f7f9fc; border:1px solid var(--border-soft); font-size:11px;
+  transition:all .18s var(--ease); flex:none;
+}
+.mini-refresh:hover{color:var(--accent); background:#eef3fa; border-color:#ccd7e5; transform:rotate(90deg)}
+.mini-refresh.is-busy{animation:spin .8s linear infinite; color:var(--accent)}
+.kpi .kpi-note{font-size:10px; color:#8b98a9; letter-spacing:.01em; margin-top:-1px}
+
+/* ---------- progress ---------- */
+.progress-row{display:flex; align-items:center; gap:12px; flex:none; padding:0 2px; min-height:18px}
+.progress-track{
+  flex:1; height:6px; border-radius:var(--r-pill); background:#eaeff5; overflow:hidden; position:relative;
+  box-shadow:inset 0 1px 2px rgba(35,48,68,.06);
+}
+.progress-fill{
+  height:100%; width:0%; border-radius:var(--r-pill);
+  background:linear-gradient(90deg,#26374d 0%,#2b5568 42%,#256c60 72%,#247557 100%);
+  transition:width .9s var(--ease);
+  position:relative;
+}
+.progress-fill::after{
+  content:""; position:absolute; top:0; bottom:0; width:180px; left:-30%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.26),transparent);
+  animation:sheen 4.4s var(--ease) infinite;
+}
+@keyframes sheen{0%{left:-24%;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:104%;opacity:0}}
+.progress-track.is-busy .progress-fill{animation:indet 1.1s var(--ease) infinite}
+@keyframes indet{0%{width:18%;margin-left:-18%}100%{width:38%;margin-left:100%}}
+.progress-meta{font-size:11px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
+.progress-meta b{color:var(--text); font-weight:800}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--r-lg);
+  box-shadow:var(--sh-1); transition:box-shadow .24s var(--ease),
+}
+.card:hover{box-shadow:var(--sh-2)}
+
+/* ---------- filter bar ---------- */
+.controls{padding:11px 14px; display:flex; flex-direction:column; gap:9px; flex:none}
+.controls-row{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.seg{display:inline-flex; align-items:center; gap:2px; padding:3px; background:#f1f4f9; border:1px solid #e9eef5; border-radius:var(--r-pill); box-shadow:inset 0 1px 2px rgba(35,48,68,.04)}
+.seg button{
+  height:28px; padding:0 14px; border-radius:var(--r-pill); font-size:12px; font-weight:700; color:var(--muted);
+  display:inline-flex; align-items:center; gap:6px; transition:all .2s var(--ease); white-space:nowrap;
+}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{
+  background:#fff; color:var(--accent); box-shadow:0 1px 2px rgba(35,48,68,.10), 0 4px 10px -6px rgba(35,48,68,.4);
+}
+.seg--danger button[aria-pressed="true"]{color:var(--danger)}
+.seg--danger button .cnt{font-size:10px; font-weight:800; padding:1px 6px; border-radius:var(--r-pill); background:var(--danger-bg); color:var(--danger)}
+.seg__label{font-size:11px; color:#93a1b3; font-weight:700; padding:0 6px 0 8px; letter-spacing:.02em}
+.vsep{width:1px; height:22px; background:var(--border-soft)}
+
+.search{
+  margin-left:auto; max-width:420px; display:flex; align-items:center; gap:8px; height:34px; padding:0 12px 0 11px;
+  background:#fff; border:1px solid var(--border); border-radius:var(--r-pill); min-width:260px;
+  transition:border-color .18s var(--ease), box-shadow .18s var(--ease), background .18s;
+}
+.search:focus-within{border-color:#9db4d4; box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.search svg{flex:none; color:#8b98a9}
+.search input{border:0; outline:0; background:transparent; width:100%; font-size:12.5px; min-width:0}
+.search input::placeholder{color:#98a5b5}
+.search kbd{
+  font-family:inherit; font-size:10px; color:#93a1b3; border:1px solid var(--border-soft); border-bottom-width:2px;
+  border-radius:6px; padding:1px 5px; background:#fbfcfe; flex:none;
+}
+
+/* equipment pills */
+.chips{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0}
+.chip{
+  height:28px; padding:0 12px 0 10px; border-radius:var(--r-pill); display:inline-flex; align-items:center; gap:7px;
+  border:1px solid var(--border); background:#fff; color:var(--muted); font-size:11.5px; font-weight:700;
+  transition:all .18s var(--ease); white-space:nowrap;
+}
+.chip:hover{border-color:#c6d0dc; background:#f9fbfd; color:var(--text)}
+.chip .tick{
+  width:14px; height:14px; border-radius:50%; display:grid; place-items:center; flex:none;
+  border:1.5px solid #cfd8e3; color:transparent; background:#fff; transition:all .18s var(--ease);
+}
+.chip .tick svg{width:8px;height:8px}
+.chip[aria-pressed="true"]{background:#eff4fb; border-color:#ccdaea; color:var(--accent); box-shadow:0 1px 2px rgba(37,53,75,.05)}
+.chip[aria-pressed="true"] .tick{background:var(--accent); border-color:var(--accent); color:#fff}
+.chip .nm{opacity:.72; font-weight:600; font-size:10.5px}
+
+/* dayoff toolbar */
+.dayoff-bar{padding:8px 12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:none; background:linear-gradient(180deg,#ffffff,#fcfdff)}
+.toggle-pill{
+  display:inline-flex; align-items:center; gap:9px; height:32px; padding:0 12px 0 11px; border-radius:var(--r-pill);
+  border:1px solid #e3e0ee; background:var(--dayoff-bg); color:var(--dayoff); font-size:12px; font-weight:700;
+  transition:all .18s var(--ease); white-space:nowrap;
+}
+.toggle-pill:hover{border-color:#d3cee3; box-shadow:0 2px 8px -6px rgba(115,92,140,.5)}
+.toggle-pill .sw{
+  width:28px; height:16px; border-radius:var(--r-pill); background:#d8d2e4; position:relative; flex:none;
+  transition:background .2s var(--ease); box-shadow:inset 0 1px 2px rgba(35,48,68,.10);
+}
+.toggle-pill .sw::after{
+  content:""; position:absolute; top:2px; left:2px; width:12px; height:12px; border-radius:50%;
+  background:#fff; box-shadow:0 1px 2px rgba(35,48,68,.25); transition:transform .22s var(--ease);
+}
+.toggle-pill[aria-pressed="true"] .sw{background:var(--dayoff)}
+.toggle-pill[aria-pressed="true"] .sw::after{transform:translateX(12px)}
+.toggle-pill[aria-pressed="false"]{color:#8a8698; background:#fbfafd; border-color:#ece9f2}
+.tmp-chip{
+  margin-left:auto; display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 12px; border-radius:var(--r-pill);
+  background:#f4f8fd; border:1px solid #e2ebf6; color:#3d5a7d; font-size:11.5px; font-weight:700; white-space:nowrap;
+}
+.tmp-chip .dot{background:#3f8ad0; box-shadow:0 0 0 3px rgba(63,138,208,.14); animation:pulse 2.6s var(--ease) infinite}
+.excl-pill{
+  height:30px; padding:0 11px; border-radius:var(--r-pill); border:1px dashed #d7dfe9; background:#fbfcfe;
+  color:var(--muted); font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; gap:6px;
+}
+.excl-pill b{color:var(--text); font-weight:800}
+.excl-pill:hover{background:#f4f7fc; border-color:#c3cfdd; color:var(--text)}
+
+/* ---------- table card ---------- */
+.table-card{flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; padding:0}
+.table-head{
+  display:flex; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid var(--border-soft);
+  background:linear-gradient(180deg,#ffffff,#fcfdfe); flex:none; flex-wrap:wrap;
+}
+.table-title{font-size:13.5px; font-weight:800; color:var(--text); letter-spacing:-.01em}
+.count-chip{
+  font-size:11px; font-weight:700; color:var(--muted); padding:3px 9px; border-radius:var(--r-pill);
+  background:#f3f6fa; border:1px solid #e9eef5; font-variant-numeric:tabular-nums;
+}
+.count-chip b{color:var(--accent); font-weight:800}
+.cc-sub{color:#98a5b5; font-weight:600; font-size:10px; margin-left:2px}
+.hint-chip{
+  font-size:10.5px; color:#8b98a9; padding:3px 9px; border-radius:var(--r-pill); background:#fafbfd;
+  border:1px dashed #e2e8f1; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;
+}
+.legend{margin-left:auto; display:flex; align-items:center; gap:11px; font-size:10.5px; color:var(--muted); flex-wrap:wrap}
+.legend span{display:inline-flex; align-items:center; gap:5px; font-weight:600}
+.legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.legend .l-on{background:var(--success)} .legend .l-off{background:var(--danger)}
+.legend .l-unk{background:#c99a2e} .legend .l-day{background:var(--dayoff)}
+.drill-chip{
+  display:inline-flex; align-items:center; gap:7px; height:26px; padding:0 5px 0 10px; border-radius:var(--r-pill);
+  background:var(--selected); color:var(--selected-text); font-size:11.5px; font-weight:700; border:1px solid #cfe6f6;
+}
+.drill-chip button{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#3d6a8f;font-size:11px}
+.drill-chip button:hover{background:#c8e4f8}
+
+.table-scroll{flex:1; min-height:0; overflow:auto; position:relative}
+.table-card{position:relative}
+.table-fade{
+  position:absolute; left:1px; right:1px; bottom:1px; height:14px; pointer-events:none; z-index:7;
+  background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.55));
+  border-radius:0 0 var(--r-lg) var(--r-lg);
+}
+table{width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed}
+thead th{
+  position:sticky; top:0; z-index:5; background:#f7f9fc; color:#6b7889; text-align:left;
+  font-size:10.5px; font-weight:800; letter-spacing:.06em; padding:9px 12px; white-space:nowrap;
+  border-bottom:1px solid var(--border-soft); box-shadow:0 1px 0 var(--border-soft);
+}
+thead th:first-child{border-top-left-radius:0}
+th.num, td.num{text-align:center}
+th.mono, td.mono{font-family:"Noto Sans Mono CJK KR",Consolas,ui-monospace,monospace; letter-spacing:-.2px; font-size:11.5px}
+tbody tr{--row-bg:#fff; background:var(--row-bg); transition:background .14s var(--ease)}
+tbody td{
+  padding:8px 12px; border-bottom:1px solid #f0f4f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-size:12px; vertical-align:middle;
+}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{--row-bg:#f5f8fd}
+tbody tr.is-sel{--row-bg:#eaf3fd; box-shadow:inset 2px 0 0 #4d8dc9}
+tbody tr.row-off{--row-bg:#fff8f9}
+tbody tr.row-off:hover{--row-bg:#fdf1f2}
+tbody tr.row-day{--row-bg:#fbf9fe}
+tbody tr.row-day:hover{--row-bg:#f6f2fb}
+tbody tr.row-unk{--row-bg:#fffdf6}
+tbody tr.row-unk:hover{--row-bg:#fdf8ea}
+td.sticky-col{position:sticky; left:0; z-index:2; background:var(--row-bg); box-shadow:1px 0 0 #f0f4f9}
+th.sticky-col{position:sticky; left:0; z-index:6; background:#f7f9fc; box-shadow:1px 0 0 var(--border-soft)}
+.store-cell{display:flex; align-items:center; gap:8px; min-width:0}
+.store-name{font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.tag{
+  font-size:9.5px; font-weight:800; letter-spacing:.02em; padding:1px 6px; border-radius:var(--r-pill);
+  border:1px solid #e6dcf3; background:#faf7fe; color:var(--dayoff); flex:none;
+}
+.tag--df{border-color:#dfe7f8; background:#f4f7fe; color:#3f5f96}
+.muted-cell{color:#9aa7b7}
+
+/* status pills */
+.pill{
+  display:inline-flex; align-items:center; gap:6px; height:22px; padding:0 9px 0 8px; border-radius:var(--r-pill);
+  font-size:10.5px; font-weight:800; letter-spacing:.02em; white-space:nowrap; font-variant-numeric:tabular-nums;
+  border:1px solid transparent; transition:transform .16s var(--ease), box-shadow .16s var(--ease);
+}
+.pill::before{content:""; width:6px; height:6px; border-radius:50%; background:currentColor; flex:none; opacity:.9}
+.pill.st-on{color:var(--success); background:var(--success-bg); border-color:#dcefe6}
+.pill.st-off{color:var(--danger); background:var(--danger-bg); border-color:#fbdde1}
+.pill.st-unk{color:var(--warning); background:var(--warning-bg); border-color:#f6e9c9}
+.pill.st-day{color:var(--dayoff); background:var(--dayoff-bg); border-color:#e6e0f0}
+tbody tr:hover .pill{transform:translateY(-.5px)}
+.pill.st-off{box-shadow:0 0 0 0 rgba(180,50,61,.2)}
+
+.empty[hidden]{display:none}
+.empty{
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+  color:var(--muted); text-align:center; padding:24px;
+}
+.empty .ic{
+  width:52px; height:52px; border-radius:16px; display:grid; place-items:center; background:#f4f7fb; color:#9aa8b9;
+  border:1px solid #e9eef5; font-size:20px;
+}
+.empty h4{margin:0; font-size:13.5px; color:var(--text); font-weight:800}
+.empty p{margin:0; font-size:12px; color:var(--muted)}
+
+/* ---------- ticker ---------- */
+.ticker{
+  flex:none; display:flex; align-items:center; gap:12px; padding:0 28px 12px; max-width:1680px; width:100%; margin:0 auto;
+}
+.ticker-inner{
+  flex:1; display:flex; align-items:center; gap:10px; min-width:0; height:38px; padding:0 8px 0 14px;
+  background:#eef2f7; border:1px solid #e4eaf2; border-radius:var(--r-pill);
+  box-shadow:inset 0 1px 2px rgba(35,48,68,.04);
+}
+.ticker-dot{width:7px;height:7px;border-radius:50%;background:var(--success);flex:none;box-shadow:0 0 0 3px rgba(36,117,87,.12)}
+.ticker-text{
+  flex:1; min-width:0; font-family:"Noto Sans Mono CJK KR",Consolas,ui-monospace,monospace; font-size:11.5px;
+  color:#5a6980; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.1px;
+  cursor:pointer;
+}
+.ticker-text b{color:var(--text); font-weight:700}
+.ticker-text .ts{color:#8b98a9}
+.ticker .btn{height:30px; font-size:11.5px; padding:0 12px; background:#fff}
+
+/* ---------- context menu ---------- */
+.ctx{
+  position:fixed; z-index:80; min-width:252px; padding:6px; border-radius:14px;
+  background:rgba(255,255,255,.98); border:1px solid #e2e8f1; box-shadow:var(--sh-3);
+  backdrop-filter:blur(12px); transform-origin:top left;
+  animation:ctxIn .16s var(--ease);
+}
+@keyframes ctxIn{from{opacity:0;transform:scale(.96) translateY(-3px)}to{opacity:1;transform:none}}
+.ctx[hidden]{display:none}
+.ctx-head{padding:7px 10px 9px; border-bottom:1px solid #f0f4f9; margin-bottom:5px}
+.ctx-head b{display:block; font-size:12.5px; font-weight:800; color:var(--text); letter-spacing:-.01em}
+.ctx-head span{font-size:10.5px; color:var(--muted); font-family:"Noto Sans Mono CJK KR",Consolas,monospace}
+.ctx-item{
+  width:100%; display:flex; align-items:center; gap:9px; height:32px; padding:0 9px; border-radius:8px;
+  font-size:12px; font-weight:600; color:var(--text); text-align:left; transition:background .12s, color .12s;
+}
+.ctx-item:hover{background:#f2f6fb; color:var(--accent)}
+.ctx-item .ic{width:16px; text-align:center; color:#8b98a9; font-size:11px}
+.ctx-item:hover .ic{color:var(--accent)}
+.ctx-item code{margin-left:auto; font-family:"Noto Sans Mono CJK KR",Consolas,monospace; font-size:10px; color:#96a3b3}
+.ctx-item kbd{
+  margin-left:auto; font-family:inherit; font-size:9.5px; color:#9aa7b7; border:1px solid #e6ecf3;
+  border-bottom-width:2px; border-radius:5px; padding:0 4px; background:#fbfcfe;
+}
+.ctx-sep{height:1px; background:#f0f4f9; margin:5px 8px}
+
+/* ---------- toast ---------- */
+.toasts{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; z-index:90; align-items:center; pointer-events:none}
+.toast{
+  display:flex; align-items:center; gap:9px; padding:9px 16px 9px 13px; border-radius:var(--r-pill);
+  background:rgba(30,43,62,.96); color:#f2f6fb; font-size:12px; font-weight:600; box-shadow:var(--sh-3);
+  animation:toastIn .22s var(--ease); max-width:min(660px,86vw);
+}
+.toast .td{width:6px;height:6px;border-radius:50%;background:#6fd3ac;flex:none}
+.toast.is-out{animation:toastOut .2s var(--ease) forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(6px) scale(.98)}}
+
+/* ---------- responsive ---------- */
+@media (max-width:1320px){
+  .page{padding:12px 20px 0}
+  .topbar{padding:0 20px}
+  .ticker{padding:0 20px 10px}
+  .search{min-width:220px}
+  .brand-title{font-size:17px}
+}
+@media (max-width:1260px){
+  .sync .lbl{display:none}
+  .sync{padding:6px 10px}
+  .actions{gap:6px}
+  .btn{height:33px; padding:0 13px; font-size:12px}
+}
+@media (max-width:1180px){
+  .topbar{height:auto; flex-wrap:wrap; padding:10px 18px; gap:10px 14px}
+  .ring{width:44px; height:44px}
+  .kpi{padding:12px 14px 13px; gap:5px}
+  .kpi-value b{font-size:28px}
+  .topbar-right{margin-left:auto; width:auto; gap:10px}
+  .brand-sub{font-size:9.5px}
+  .kpi-value b{font-size:27px}
+  .kpi{padding:12px 13px 11px}
+  .kpi--all{padding-left:16px}
+  .search{margin-left:auto; flex:0 1 320px; min-width:0}
+  .unk-wrap{display:none}
+  .kpi-note{display:none}
+  .legend{margin-left:auto; gap:9px}
+  .table-head{gap:8px}
+}
+@media (max-width:1120px){
+  .controls-row{gap:8px}
+  .vsep{display:none}
+  .tmp-chip{display:none}
+  .kpi-break{font-size:10.5px; gap:5px}
+  .brand-title{font-size:16px; letter-spacing:.12em}
+  .brand-sub{font-size:9px; letter-spacing:.14em}
+  .kpi-value b{font-size:25px}
+  .kpi-value .den{font-size:16px}
+  .dayoff-bar{gap:6px}
+  .btn--soft{padding:0 10px}
+}
+/* ============================================================
+   Portfolio Demo layer — demo banner, action sheet, simulators
+   ============================================================ */
+.demo-banner{
+  flex:none; display:flex; align-items:center; justify-content:center; gap:9px; height:27px;
+  background:linear-gradient(90deg,#edf2fb,#e7eef9 55%,#edf2fb); border-bottom:1px solid #e0e8f3;
+  color:#3f5470; font-size:10.5px; font-weight:800; letter-spacing:.06em; white-space:nowrap; overflow:hidden;
+}
+.demo-banner .db-dot{width:6px;height:6px;border-radius:50%;background:#3f7fd0;box-shadow:0 0 0 3px rgba(63,127,208,.14);flex:none}
+.demo-banner span{color:#8496ac;font-weight:650;letter-spacing:.02em}
+.brand-mark svg{width:27px;height:27px;display:block}
+.brand-title{font-size:14.5px;letter-spacing:.11em}
+
+[hidden]{display:none !important}
+
+/* ---------- action sheet ---------- */
+.sheet-backdrop{position:fixed;inset:0;background:rgba(20,32,50,.32);z-index:70;animation:fadeIn .18s var(--ease)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet{
+  position:fixed; z-index:76; left:50%; bottom:26px; transform:translateX(-50%);
+  width:min(390px,calc(100vw - 24px)); padding:8px; border-radius:18px;
+  background:#fff; border:1px solid #e2e8f1; box-shadow:var(--sh-3);
+  animation:sheetUp .2s var(--ease);
+}
+@keyframes sheetUp{from{opacity:0;transform:translateX(-50%) translateY(14px)}to{opacity:1;transform:translateX(-50%)}}
+.sheet-grip{display:none}
+.sheet-head{padding:5px 11px 10px;border-bottom:1px solid #f0f4f9;margin-bottom:6px}
+.sheet-head b{display:block;font-size:13px;font-weight:800;letter-spacing:-.01em}
+.sheet-head span{font-size:10.5px;color:var(--muted);font-family:"Noto Sans Mono CJK KR",Consolas,monospace}
+.sheet-item{
+  display:flex; align-items:center; gap:10px; width:100%; padding:11px 12px; border-radius:11px;
+  font-size:13px; font-weight:700; color:var(--text); text-align:left; transition:background .12s;
+}
+.sheet-item:hover{background:#f2f6fb}
+.sheet-item .si{width:18px;text-align:center;color:#7f8fa2;font-size:12px;flex:none}
+.sheet-item small{margin-left:auto;font-size:10.5px;font-weight:600;color:#96a3b3}
+.sheet-cancel{margin-top:4px;justify-content:center;background:#f6f8fb;color:var(--muted);font-weight:700;font-size:12.5px}
+.sheet-cancel:hover{background:#eef2f8}
+
+/* ---------- modals ---------- */
+.modal-backdrop{position:fixed;inset:0;background:rgba(18,28,44,.42);z-index:85;animation:fadeIn .16s var(--ease)}
+.modal{
+  position:fixed; z-index:88; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(540px,calc(100vw - 24px)); max-height:min(86vh,760px); display:flex; flex-direction:column;
+  background:#fff; border:1px solid #e2e8f1; border-radius:18px; box-shadow:var(--sh-3);
+  animation:modalIn .2s var(--ease);
+}
+@keyframes modalIn{from{opacity:0;transform:translate(-50%,-47%) scale(.985)}to{opacity:1;transform:translate(-50%,-50%)}}
+.modal header{display:flex;align-items:flex-start;gap:12px;padding:17px 17px 9px}
+.modal-eyebrow{font-size:9.5px;letter-spacing:.15em;font-weight:800;color:#8b98a9}
+.modal h3{margin:4px 0 0;font-size:17px;font-weight:800;letter-spacing:-.02em}
+.modal-x{margin-left:auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#8b98a9;background:#f5f8fc;font-size:12px;flex:none}
+.modal-x:hover{background:#eaeff7;color:var(--text)}
+.modal-sub{margin:0 17px 11px;font-size:11px;color:var(--muted);font-family:"Noto Sans Mono CJK KR",Consolas,monospace;word-break:break-all}
+.term{
+  margin:0 17px; padding:11px 13px; border-radius:12px; background:#101926; color:#c6d5e5;
+  font-family:"Noto Sans Mono CJK KR",Consolas,ui-monospace,monospace; font-size:11.5px; line-height:1.72;
+  min-height:146px; max-height:216px; overflow:auto; white-space:pre-wrap; letter-spacing:-.02em;
+}
+.term .ok{color:#6fd3ac}.term .bad{color:#ff9ba4}.term .dim{color:#7d90a6}
+.modal-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:11px 17px 0}
+.modal-stats div{background:#f7f9fc;border:1px solid #e9eef5;border-radius:10px;padding:8px 9px;min-width:0}
+.modal-stats span{display:block;font-size:9.5px;color:#8b98a9;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.modal-stats b{font-size:13.5px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.modal-body{margin:12px 17px 0;overflow:auto;min-height:0}
+.modal footer{display:flex;gap:8px;justify-content:flex-end;padding:13px 17px 15px;margin-top:auto}
+.modal footer .btn{height:34px}
+.detail-mod{margin-bottom:11px}
+.detail-mod .dm-head{display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:800;color:#6b7889;letter-spacing:.05em;margin-bottom:6px}
+.detail-mod .dm-head .m{margin-left:auto;font-weight:700;color:#8b98a9;letter-spacing:0}
+.detail-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid #eef2f8;border-radius:10px;margin-bottom:5px;font-size:11.5px;min-width:0}
+.detail-row .h{font-family:"Noto Sans Mono CJK KR",Consolas,monospace;font-size:11px;color:#46586f;flex:none}
+.detail-row .ty{color:#7f8fa2;font-size:10.5px;flex:none}
+.detail-row .ms{margin-left:auto;color:#93a0b1;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;text-align:right}
+.detail-row .pill{flex:none}
+.site-link{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:11px;background:#f4f8fd;border:1px solid #e2ebf6;color:#3d5a7d;font-size:11.5px;font-weight:700;width:100%;margin-top:4px}
+.site-link:hover{background:#eaf1fb}
+.site-link span{margin-left:auto;font-family:"Noto Sans Mono CJK KR",Consolas,monospace;font-size:10px;color:#6b86a5;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- responsive: tablet / phone ---------- */
+@media (max-width:900px){
+  .app{height:auto;min-height:100dvh}
+  .page{padding:10px 12px 0;gap:8px}
+  .topbar{height:auto;flex-wrap:wrap;padding:9px 12px;gap:8px 10px}
+  .brand-mark{width:36px;height:36px;border-radius:11px}
+  .brand-mark svg{width:23px;height:23px}
+  .brand-title{font-size:13.5px;letter-spacing:.07em}
+  .brand-sub{font-size:8.5px;letter-spacing:.09em;margin-top:2px}
+  .topbar-right{width:100%;gap:8px;flex-wrap:wrap}
+  .sync{flex:1 1 auto;justify-content:center;padding:5px 10px;font-size:10.5px}
+  .actions{gap:6px;margin-left:auto}
+  .actions .btn{height:31px;padding:0 11px;font-size:11.5px}
+  .actions [data-act="widget"],.actions [data-act="help"]{display:none}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi{padding:11px 12px 10px;border-radius:14px}
+  .kpi--all{padding-left:14px}
+  .kpi-label{font-size:10.5px}
+  .kpi-value b{font-size:23px}
+  .kpi-value .den{font-size:13.5px}
+  .ring{width:39px;height:39px}
+  .ring span{font-size:9px}
+  .mini-refresh{width:22px;height:22px;font-size:10px}
+  .kpi-break{font-size:9.5px;gap:4px}
+  .kpi-note,.kpi .kpi-hint,.unk-wrap{display:none}
+  .kpi-label{white-space:normal;overflow:visible;text-overflow:clip;font-size:9.5px;line-height:1.3;letter-spacing:0}
+  .kpi-top{min-height:0;align-items:flex-start}
+  .progress-row{padding:0 2px;min-height:14px;flex-wrap:wrap;gap:6px}
+  .progress-track{flex:1 1 100%}
+  .progress-meta{font-size:10px}
+  .controls{padding:9px 10px;gap:8px;border-radius:14px}
+  .controls-row{gap:7px}
+  .vsep{display:none}
+  .seg{flex:1 1 auto;justify-content:space-between}
+  .seg button{padding:0 8px;flex:1;justify-content:center;font-size:11px;height:27px}
+  .search{margin-left:0;max-width:none;min-width:0;width:100%;flex:1 1 100%;order:2;height:32px}
+  .chips{gap:5px;width:100%}
+  .chip{height:26px;padding:0 9px 0 8px;font-size:10.5px}
+  .chip .nm{display:none}
+  .controls-row [data-act="selectAll"],.controls-row [data-act="clearAll"]{display:none}
+  .dayoff-bar{padding:8px;gap:6px;border-radius:14px}
+  .toggle-pill{height:29px;font-size:10.5px;padding:0 10px 0 9px}
+  .dayoff-bar .btn--soft{height:29px;font-size:10.5px;padding:0 9px}
+  .dayoff-bar [data-act="manualDayoff"],.dayoff-bar [data-act="monthly"],.tmp-chip{display:none}
+  .excl-pill{height:28px;font-size:10px;padding:0 9px}
+  .table-card{flex:none;border-radius:14px}
+  .table-head{padding:9px 11px;gap:7px}
+  .table-title{font-size:12.5px}
+  .count-chip{font-size:10px}
+  .hint-chip{display:inline-flex;font-size:9.5px;padding:2px 7px;border-style:solid}
+  .legend{margin-left:0;gap:8px;font-size:9.5px;width:100%}
+  .table-scroll{max-height:56vh;-webkit-overflow-scrolling:touch}
+  table{min-width:640px}
+  thead th{font-size:10px;padding:8px 9px}
+  tbody td{padding:9px;font-size:11.5px}
+  .store-name{font-size:11.5px}
+  .pill{height:21px;font-size:10px;padding:0 8px 0 7px}
+  .ticker{padding:0 12px 10px;gap:6px}
+  .ticker-inner{height:34px}
+  .ticker-text{font-size:10px}
+  .ticker .btn{height:28px;font-size:10.5px;padding:0 10px}
+  .demo-banner{height:24px;font-size:9.5px;letter-spacing:.03em;gap:6px}
+  .demo-banner span{display:none}
+  .sheet{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:20px 20px 0 0;padding:6px 10px calc(10px + env(safe-area-inset-bottom));animation:sheetUpM .22s var(--ease)}
+  @keyframes sheetUpM{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+  .sheet-grip{display:block;width:38px;height:4px;border-radius:99px;background:#dbe3ee;margin:7px auto 3px}
+  .sheet-item{padding:13px 10px;font-size:13px}
+  .modal{left:0;right:0;bottom:0;top:auto;transform:none;width:auto;border-radius:20px 20px 0 0;max-height:90vh;animation:sheetUpM .22s var(--ease)}
+  .modal-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .term{min-height:150px;max-height:250px;font-size:10.5px;line-height:1.65}
+  .modal footer{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+@media (max-width:420px){
+  .brand-title{font-size:12px;letter-spacing:.04em}
+  .brand-sub{font-size:8px}
+  .kpis{gap:7px}
+  .kpi-value b{font-size:21px}
+  .ring{width:35px;height:35px}
+  .ring span{font-size:8.5px}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="demo-banner"><span class="db-dot"></span>Interactive Portfolio Demo · Fictional Sample Data<span>— 실데이터·실브랜드 미포함</span></div>
+
+  <!-- ===================== TOP BAR ===================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 32 32" fill="none" stroke="#25354b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4.5" y="12" width="23" height="14.5" rx="3"/>
+        <path d="M4.5 12 8 5.5h16L27.5 12"/>
+        <path d="M13 18.5h6"/><path d="M16 12v-6.5"/>
+        <circle cx="16" cy="4.6" r="1.7" fill="#25354b" stroke="none"/>
+        <circle cx="9.5" cy="22" r="1.6" fill="#25354b" stroke="none"/>
+        <circle cx="22.5" cy="22" r="1.6" fill="#25354b" stroke="none"/>
+        <path d="M11.1 22h9.8"/>
+      </svg></div>
+      <div class="brand-text">
+        <div class="brand-title">RETAIL STORE MONITOR</div>
+        <div class="brand-sub">NETWORK &amp; DEVICE MONITORING <span class="ver">v1.7.5</span></div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="sync" title="마지막 전체 동기화 시각">
+        <span class="live-dot"></span><span class="lbl">마지막 동기화</span> <b id="syncTime">18:52:10</b>
+      </div>
+      <div class="actions">
+        <button class="btn btn--primary" id="btnRefresh"><span class="gi">⟳</span>새로고침</button>
+        <button class="btn" data-act="stores">매장 관리</button>
+        <button class="btn" data-act="widget">위젯 모드</button>
+        <button class="btn" data-act="help">도움말 ❓</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="page">
+
+    <!-- ===================== KPI ===================== -->
+    <section class="kpis" aria-label="모니터링 요약">
+      <article class="kpi kpi--all" id="kpiAll" role="button" tabindex="0" aria-label="전체 모니터링 매장 — 장애·점검 보기">
+        <div class="kpi-top">
+          <span class="kpi-label">전체 모니터링 매장</span>
+          <span class="kpi-hint">장애 보기 →</span>
+        </div>
+        <div class="kpi-main">
+          <div class="kpi-value"><b id="kpiAllTotal">142</b><span class="unit">개 매장</span></div>
+          <div class="ring" id="allRing" style="--p:96;--ring-color:#354966" aria-label="전체 정상률"><span id="allRingPct">96%</span></div>
+        </div>
+        <div class="kpi-break" id="kpiAllBreak">
+          <span class="k-ok"><span class="dot ok"></span>정상 <b>136</b></span><span class="sep">·</span>
+          <span class="k-off"><span class="dot off"></span>장애 <b>4</b></span><span class="sep">·</span>
+          <span class="k-day"><span class="dot day"></span>휴무 <b>2</b></span>
+          <span class="unk-wrap"><span class="sep">·</span><span class="k-unk"><span class="dot unk"></span>미확인 <b>0</b></span></span>
+        </div>
+      </article>
+
+      <article class="kpi" data-src="THRUK" role="button" tabindex="0" aria-label="THRUK 정상 매장 비율">
+        <div class="kpi-top">
+          <span class="kpi-label"><b>THRUK</b> · AP / Router / Switch</span>
+          <button class="mini-refresh" data-refresh="THRUK" title="THRUK 다시 조회" aria-label="THRUK 다시 조회">↻</button>
+        </div>
+        <div class="kpi-main">
+          <div class="kpi-value"><span class="of">정상</span><b data-k="num">136</b><span class="of">/</span><span class="den" data-k="den">140</span></div>
+          <div class="ring" data-k="ring" style="--p:97"><span data-k="pct">97%</span></div>
+        </div>
+        <div class="kpi-break" data-k="break"><span class="dot off"></span>장애 <b>4</b> · 휴무 <b>2</b> 포함</div>
+      </article>
+
+      <article class="kpi" data-src="POS" role="button" tabindex="0" aria-label="POS 정상 매장 비율">
+        <div class="kpi-top">
+          <span class="kpi-label"><b>POS</b> · POS (PC)</span>
+          <button class="mini-refresh" data-refresh="POS" title="POS 다시 조회" aria-label="POS 다시 조회">↻</button>
+        </div>
+        <div class="kpi-main">
+          <div class="kpi-value"><span class="of">정상</span><b data-k="num">134</b><span class="of">/</span><span class="den" data-k="den">139</span></div>
+          <div class="ring" data-k="ring" style="--p:96"><span data-k="pct">96%</span></div>
+        </div>
+        <div class="kpi-break" data-k="break"><span class="dot off"></span>장애 <b>3</b> · 면세 DFZ 포함</div>
+      </article>
+
+      <article class="kpi" data-src="TV" role="button" tabindex="0" aria-label="TV 정상 매장 비율">
+        <div class="kpi-top">
+          <span class="kpi-label"><b>TV</b> · TV (Signage)</span>
+          <button class="mini-refresh" data-refresh="TV" title="TV 다시 조회" aria-label="TV 다시 조회">↻</button>
+        </div>
+        <div class="kpi-main">
+          <div class="kpi-value"><span class="of">정상</span><b data-k="num">134</b><span class="of">/</span><span class="den" data-k="den">138</span></div>
+          <div class="ring" data-k="ring" style="--p:97"><span data-k="pct">97%</span></div>
+        </div>
+        <div class="kpi-break" data-k="break"><span class="dot off"></span>장애 <b>2</b> · 휴무 <b>2</b> 포함</div>
+      </article>
+    </section>
+
+    <!-- ===================== PROGRESS ===================== -->
+    <div class="progress-row">
+      <div class="progress-track" id="progressTrack" role="progressbar" aria-label="정상 매장 비율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="96">
+        <div class="progress-fill" id="progressFill" style="width:95.8%"></div>
+      </div>
+      <div class="progress-meta">정상률 <b id="healthPct">95.8%</b> · 동기화 커버리지 <b>100%</b></div>
+    </div>
+
+    <!-- ===================== FILTER & CONTROL ===================== -->
+    <section class="card controls" aria-label="필터 및 조회 조건">
+      <div class="controls-row">
+        <div class="seg seg--danger" role="group" aria-label="조회 범위">
+          <button data-mode="ALL" aria-pressed="true">전체 현황</button>
+          <button data-mode="CRITICAL" aria-pressed="false">장애·점검 <span class="cnt" id="critCount">6</span></button>
+        </div>
+
+        <span class="vsep"></span>
+
+        <div class="seg" role="group" aria-label="표 조회 방식">
+          <button data-view="store" aria-pressed="true">매장별</button>
+          <button data-view="device" aria-pressed="false">장비별</button>
+        </div>
+
+        <div class="search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+          <input id="searchInput" type="search" placeholder="검색..." aria-label="매장·장비 검색" autocomplete="off">
+          <kbd>/</kbd>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="chips" role="group" aria-label="장비 종류 필터">
+          <button class="chip" data-type="POS" aria-pressed="true"><span class="tick"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 5.2 4 7.6 8.6 2.4"></path></svg></span>POS<span class="nm">(PC)</span></button>
+          <button class="chip" data-type="TV" aria-pressed="true"><span class="tick"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 5.2 4 7.6 8.6 2.4"></path></svg></span>TV<span class="nm">(Signage)</span></button>
+          <button class="chip" data-type="Router" aria-pressed="true"><span class="tick"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 5.2 4 7.6 8.6 2.4"></path></svg></span>Router</button>
+          <button class="chip" data-type="AP" aria-pressed="true"><span class="tick"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 5.2 4 7.6 8.6 2.4"></path></svg></span>AP</button>
+          <button class="chip" data-type="Switch" aria-pressed="true"><span class="tick"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 5.2 4 7.6 8.6 2.4"></path></svg></span>Switch</button>
+        </div>
+        <span class="vsep"></span>
+        <div style="display:flex;align-items:center;gap:4px">
+          <button class="btn btn--ghost" data-act="selectAll">전체 선택</button>
+          <button class="btn btn--ghost" data-act="clearAll">전체 해제</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DAYOFF TOOLBAR ===================== -->
+    <section class="card dayoff-bar" aria-label="휴무일 및 감시 제외">
+      <button class="toggle-pill" id="dayoffToggle" aria-pressed="true" title="휴무 매장을 표에서 제외">
+        🚫 휴무 매장 제외<span class="sw" aria-hidden="true"></span>
+      </button>
+      <button class="btn btn--soft" data-act="dayoffRefresh">🔄 휴무일 갱신</button>
+      <button class="btn btn--soft" data-act="manualDayoff">📝 수동 등록</button>
+      <button class="btn btn--soft" data-act="monthly">📅 이달의 휴무</button>
+      <span class="vsep"></span>
+      <button class="excl-pill" data-act="exclusion">감시 제외 현황 <b id="exclCount">3개 매장 / 5대</b></button>
+      <span class="tmp-chip"><span class="dot"></span>임시매장 감시중 · 2곳</span>
+    </section>
+
+    <!-- ===================== TABLE ===================== -->
+    <section class="card table-card" aria-label="모니터링 표">
+      <div class="table-head">
+        <span class="table-title" id="tableTitle">매장 현황</span>
+        <span class="count-chip" id="countChip"><b>142</b>개 매장</span>
+        <span class="count-chip" id="shownChip" style="display:none">표시 <b>6</b></span>
+        <span class="hint-chip">행 탭 · 클릭 → 빠른 작업</span>
+        <div class="legend">
+          <span><i class="l-on"></i>정상</span>
+          <span><i class="l-off"></i>장애</span>
+          <span><i class="l-unk"></i>미확인</span>
+          <span><i class="l-day"></i>휴무</span>
+        </div>
+      </div>
+      <div class="table-fade" aria-hidden="true"></div>
+      <div class="table-scroll" id="tableScroll">
+        <table id="grid">
+          <colgroup id="colgroup"></colgroup>
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>
+          <div class="ic">⌕</div>
+          <h4 id="emptyTitle">조건에 맞는 장비가 없습니다</h4>
+          <p>검색어나 장비 필터를 조정해 보세요.</p>
+          <button class="btn btn--soft" data-act="reset">필터 초기화</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== TICKER ===================== -->
+  <footer class="ticker">
+    <div class="ticker-inner">
+      <span class="ticker-dot"></span>
+      <div class="ticker-text" id="tickerText" title="클릭하면 시스템 로그 히스토리를 엽니다">
+        <span class="ts">[18:52:10]</span> <b>전체 시스템 조회 완료</b> — 142개 매장 동기화 · Thruk 140 / POS 139 / TV 138
+      </div>
+      <button class="btn" data-act="log">📝 시스템 로그</button>
+    </div>
+  </footer>
+</div>
+
+<!-- ===================== CONTEXT MENU ===================== -->
+<div class="ctx" id="ctx" role="menu" hidden>
+  <div class="ctx-head"><b id="ctxTitle">강남 플래그십</b><span id="ctxMeta">ST1041 · 매장 전체</span></div>
+  <button class="ctx-item" role="menuitem" data-ctx="site"><span class="ic">↗</span>사이트 이동 (상세조회)<kbd>Enter</kbd></button>
+  <button class="ctx-item" role="menuitem" data-ctx="ping"><span class="ic">◉</span>PING 테스트<code id="ctxHost">ST1041-TV01</code></button>
+  <div class="ctx-sep"></div>
+  <button class="ctx-item" role="menuitem" data-ctx="device"><span class="ic">▤</span>장비별 보기</button>
+</div>
+
+<!-- ===================== ACTION SHEET ===================== -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head"><b id="sheetTitle">매장</b><span id="sheetMeta">ST1041 · 매장 전체</span></div>
+  <button class="sheet-item" data-sheet="ping"><span class="si">◉</span>PING 테스트<small>응답 시간 시뮬레이션</small></button>
+  <button class="sheet-item" data-sheet="site"><span class="si">↗</span>사이트 상세조회<small>모듈·장비 상태 요약</small></button>
+  <button class="sheet-item" data-sheet="device"><span class="si">▤</span>장비별 보기<small>이 매장 장비 목록</small></button>
+  <button class="sheet-item sheet-cancel" data-sheet="cancel">닫기</button>
+</div>
+
+<!-- ===================== PING MODAL ===================== -->
+<div class="modal-backdrop" id="pingBackdrop" hidden></div>
+<div class="modal" id="pingModal" role="dialog" aria-modal="true" aria-labelledby="pingTitle" hidden>
+  <header>
+    <div><div class="modal-eyebrow">ICMP SIMULATION</div><h3 id="pingTitle">PING 테스트</h3></div>
+    <button class="modal-x" data-close="ping" aria-label="닫기">✕</button>
+  </header>
+  <p class="modal-sub" id="pingTarget">ST1041-AP01 · 10.20.11.24</p>
+  <div class="term" id="pingLog"></div>
+  <div class="modal-stats" id="pingStats" hidden>
+    <div><span>응답</span><b id="pStatOk">—</b></div>
+    <div><span>평균 RTT</span><b id="pStatRtt">—</b></div>
+    <div><span>패킷 손실</span><b id="pStatLoss">—</b></div>
+    <div><span>판정</span><b id="pStatVerdict">—</b></div>
+  </div>
+  <footer>
+    <button class="btn btn--soft" id="pingAgain">다시 테스트</button>
+    <button class="btn btn--primary" data-close="ping">확인</button>
+  </footer>
+</div>
+
+<!-- ===================== SITE DETAIL MODAL ===================== -->
+<div class="modal-backdrop" id="detailBackdrop" hidden></div>
+<div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
+  <header>
+    <div><div class="modal-eyebrow">SITE DETAIL</div><h3 id="detailTitle">매장 상세</h3></div>
+    <button class="modal-x" data-close="detail" aria-label="닫기">✕</button>
+  </header>
+  <p class="modal-sub" id="detailMeta">ST1041 · 매장 전체</p>
+  <div class="modal-body" id="detailBody"></div>
+  <footer>
+    <button class="btn btn--soft" data-close="detail">닫기</button>
+    <button class="btn btn--primary" id="detailOpen">관제 사이트 바로가기 ↗</button>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   1. 데이터 (목업용 샘플 — 실제 조회 결과를 대신)
+   ============================================================ */
+const TYPES = ['POS','TV','Router','AP','Switch'];            // 화면 필터 순서
+const STORE_COLUMNS = ['AP','Router','POS','TV','Switch'];    // 매장별 표 열 순서 (monitoring_table.STORE_COLUMNS)
+const STATUS_ORDER = ['OFFLINE','UNKNOWN','DAYOFF','ONLINE'];
+const STATUS_LABEL = {ONLINE:'ON', OFFLINE:'OFF', UNKNOWN:'미확인', DAYOFF:'DAYOFF'};
+const ISSUE = new Set(['OFFLINE','UNKNOWN','DAYOFF']);
+
+const HAND = [
+  ['강남 플래그십','ST1041',{}],
+  ['명동 에비뉴','ST1042',{pos:2}],
+  ['판교 테크몰','ST1043',{}],
+  ['부산 센텀점','ST2044',{tv:2,tvOff:1,router:'OFFLINE'}],
+  ['잠실 레이크몰','ST3045',{}],
+  ['수원 센트럴몰','ST3046',{}],
+  ['대전 스퀘어','ST3047',{}],
+  ['인천 하버 아울렛','ST3048',{dutyFree:true,pos:2,posOff:1,ap:2,apUnknown:1}],
+  ['대구 어반몰','ST3049',{pos:2}],
+  ['광주 아트몰','ST3050',{dayoff:true}],
+  ['울산 파크몰','ST3051',{}],
+  ['제주 오션 아울렛','ST3052',{dutyFree:true}],
+  ['하남 스카이몰','ST3053',{pos:1,posOff:1,tv:2}],
+  ['청주 노바몰','ST1054',{pos:1,posOff:1,tv:1,tvOff:1}],
+  ['부천 스퀘어몰','ST1055',{ap:2}],
+  ['김해 더마켓','ST1056',{}],
+  ['천안 센트럴몰','ST1057',{}],
+  ['전주 아트몰','ST1058',{pos:2}],
+  ['원주 파크몰','ST1059',{}],
+  ['춘천 레이크몰','ST1060',{}],
+  ['포항 오션몰','ST1061',{}],
+  ['창원 테크몰','ST1062',{pos:2}],
+  ['안양 노바몰','ST1063',{}],
+  ['일산 스카이몰','ST1064',{}],
+  ['평택 하버몰','ST1065',{}],
+  ['세종 센트럴몰','ST1066',{dayoff:true,tv:2}],
+  ['광명 스퀘어몰','ST1067',{}],
+  ['남양주 파크몰','ST1068',{}],
+  ['김포 에비뉴','ST1069',{dutyFree:true}],
+  ['순천 아트몰','ST1070',{}],
+  ['목포 오션몰','ST1071',{}],
+  ['강릉 레이크몰','ST1072',{}],
+];
+
+const REGIONS = ['강남','잠실','판교','하남','수원','대전','광주','대구','부산','울산','창원','전주','청주','천안','춘천','원주','목동','노원','구로','부천','안양','분당','일산','평택','김해','포항','여수','순천','목포','강릉','속초','안산','시흥','광명','파주','김포','남양주','오산','군포','익산','군산','경주','구미','진주','통영','제주','서귀포','당진','아산','세종'];
+const MALLS = [['메트로몰','MT'],['노바몰','NV'],['센트럴몰','CT'],['아울렛','OU'],['프라임몰','PR'],['파크시티','PK'],['스퀘어몰','SQ'],['더마켓','MK']];
+
+const stores = [];
+const seen = new Set();
+HAND.forEach(([name,code,opt]) => { stores.push({name,code,opt}); seen.add(name); });
+
+let ri = 0, mi = 0;
+while (stores.length < 142){
+  const [mall, pre] = MALLS[mi % MALLS.length];
+  const region = REGIONS[ri % REGIONS.length];
+  const name = `${mall} ${region}`;
+  if (!seen.has(name)){
+    const n = String(5000 + stores.length + 1);
+    stores.push({name, code: pre + n.slice(-4), opt:{}});
+    seen.add(name);
+  }
+  if (ri % REGIONS.length === REGIONS.length - 1) mi++;
+  ri++;
+}
+
+/* 일부 매장은 특정 장비가 없음 (모듈 커버리지 차이 재현) */
+const pick = idxs => new Set(idxs.map(i => stores[i].name));
+const NO_POS  = pick([63, 88, 118]);            // POS 미운영 3곳
+const NO_TV   = pick([44, 70, 101, 131]);       // TV 미설치 4곳
+const NO_THRK = pick([55, 126]);                // 네트워크 장비 미등록 2곳
+
+function buildDevices(store, idx){
+  const o = store.opt;
+  const list = [];
+  const c = store.code;
+  const dayoff = !!o.dayoff;
+  const push = (type, host, status, msg, duration) => list.push({store:store.name, code:c, host, type, status, msg, duration, dutyFree:!!o.dutyFree});
+  const st = base => dayoff ? 'DAYOFF' : base;
+
+  if (!NO_POS.has(store.name)){
+    const n = o.pos || 1;
+    for (let i = 1; i <= n; i++){
+      const off = i <= (o.posOff || 0);
+      push('POS', `${c}-POS0${i}`, st(off ? 'OFFLINE' : 'ONLINE'),
+        off ? '응답 없음 · 3회 연속 타임아웃' : `정상 응답 · ${28 + (idx * 7) % 40}ms`,
+        off ? '2d 04h' : '-');
+    }
+  }
+  if (!NO_TV.has(store.name)){
+    const n = o.tv || 1;
+    for (let i = 1; i <= n; i++){
+      const off = i <= (o.tvOffline || o.tvOff || 0);
+      push('TV', `${c}-TV0${i}`, st(off ? 'OFFLINE' : 'ONLINE'),
+        off ? 'Signage 하트비트 없음 · 마지막 응답 18:39:02' : `재생 중 · ${(idx * 13) % 9}h 12m`,
+        off ? '01:13:08' : '-');
+    }
+  }
+  if (!NO_THRK.has(store.name)){
+    push('Router', `${c}-RT01`, st(o.router || 'ONLINE'),
+      o.router === 'OFFLINE' ? 'ICMP 무응답 · 백업 회선 대기' : '정상 응답 · 6ms',
+      o.router === 'OFFLINE' ? '4d 11h' : '-');
+    const an = o.ap || (idx % 3 === 0 ? 2 : 1);
+    for (let i = 1; i <= an; i++){
+      const unk = i <= (o.apUnknown || 0);
+      push('AP', `${c}-AP0${i}`, st(unk ? 'UNKNOWN' : 'ONLINE'),
+        unk ? 'SNMP community 불일치 · 수집 불가' : '정상 응답 · 4ms',
+        unk ? '5h 12m' : '-');
+    }
+    push('Switch', `${c}-SW01`, st('ONLINE'), '정상 응답 · 2ms', '-');
+  }
+  return list;
+}
+
+const devices = [];
+stores.forEach((s, i) => devices.push(...buildDevices(s, i)));
+devices.forEach((d, i) => {
+  const off = d.status === 'OFFLINE';
+  d.checked = off ? '12-10 18:39:02' : `12-10 18:52:${String((i * 3) % 60).padStart(2,'0')}`;
+});
+
+/* ============================================================
+   2. 집계 (monitoring_table.monitoring_counts 와 동일한 규칙)
+   ============================================================ */
+function worst(a, b){ return STATUS_ORDER.indexOf(a) <= STATUS_ORDER.indexOf(b) ? a : b; }
+
+const storeStates = new Map();  // name -> {module: status}
+stores.forEach(s => storeStates.set(s.name, {}));
+devices.forEach(d => {
+  const m = storeStates.get(d.store);
+  if (!m) return;
+  const mod = d.type === 'POS' ? 'POS' : d.type === 'TV' ? 'TV' : 'THRUK';
+  for (const key of ['all', mod]){
+    m[key] = m[key] ? worst(m[key], d.status) : d.status;
+  }
+});
+
+function tally(key){
+  const out = {ONLINE:0, OFFLINE:0, DAYOFF:0, UNKNOWN:0, total:0};
+  storeStates.forEach(m => {
+    const s = m[key]; if (!s) return;
+    out[s]++; out.total++;
+  });
+  return out;
+}
+const counts = {all:tally('all'), THRUK:tally('THRUK'), POS:tally('POS'), TV:tally('TV')};
+
+/* KPI render */
+const fmt = n => n.toLocaleString('ko-KR');
+const pctOf = (ok, total) => total ? Math.round(ok / total * 100) : 0;
+document.getElementById('kpiAllTotal').textContent = fmt(counts.all.total);
+document.getElementById('kpiAllBreak').innerHTML = `
+  <span class="k-ok"><span class="dot ok"></span>정상 <b>${fmt(counts.all.ONLINE)}</b></span><span class="sep">·</span>
+  <span class="k-off"><span class="dot off"></span>장애 <b>${fmt(counts.all.OFFLINE)}</b></span><span class="sep">·</span>
+  <span class="k-day"><span class="dot day"></span>휴무 <b>${fmt(counts.all.DAYOFF)}</b></span>
+  <span class="unk-wrap"><span class="sep">·</span><span class="k-unk"><span class="dot unk"></span>미확인 <b>${fmt(counts.all.UNKNOWN)}</b></span></span>`;
+
+document.querySelectorAll('.kpi[data-src]').forEach(card => {
+  const src = card.dataset.src;
+  const c = counts[src];
+  card.querySelector('[data-k="num"]').textContent = fmt(c.ONLINE);
+  card.querySelector('[data-k="den"]').textContent = fmt(c.total);
+  const pct = pctOf(c.ONLINE, c.total);
+  const ring = card.querySelector('[data-k="ring"]');
+  ring.style.setProperty('--p', pct);
+  ring.style.setProperty('--ring-color', pct >= 90 ? '#354966' : '#b98a2a');
+  card.querySelector('[data-k="pct"]').textContent = pct + '%';
+  const bits = [`<span class="bi"><span class="dot off"></span>장애 <b>${c.OFFLINE}</b></span>`];
+  if (c.UNKNOWN) bits.push(`<span class="bi"><span class="dot unk"></span>미확인 <b>${c.UNKNOWN}</b></span>`);
+  if (src === 'POS') bits.push(`<span class="bi">면세 DFZ 포함</span>`);
+  if (c.DAYOFF) bits.push(`<span class="bi">휴무 <b>${c.DAYOFF}</b> 포함</span>`);
+  card.querySelector('[data-k="break"]').innerHTML = bits.join('<span class="sep">·</span>');
+});
+
+const health = counts.all.ONLINE / counts.all.total * 100;
+document.getElementById('allRing').style.setProperty('--p', Math.round(health));
+document.getElementById('allRing').style.setProperty('--ring-color', '#354966');
+document.getElementById('allRingPct').textContent = Math.round(health) + '%';
+document.getElementById('progressFill').style.width = health.toFixed(1) + '%';
+document.getElementById('healthPct').textContent = health.toFixed(1) + '%';
+document.getElementById('progressTrack').setAttribute('aria-valuenow', Math.round(health));
+document.getElementById('critCount').textContent = counts.all.OFFLINE + counts.all.UNKNOWN + counts.all.DAYOFF;
+
+/* ============================================================
+   3. 화면 상태
+   ============================================================ */
+const state = {
+  view: 'store',
+  mode: 'ALL',
+  types: new Set(TYPES),
+  search: '',
+  excludeDayoff: true,
+  drill: null,
+  selected: null,
+};
+
+const $ = id => document.getElementById(id);
+const gridBody = $('tbody'), thead = $('thead'), colgroup = $('colgroup');
+
+const HEAD = {
+  store: [['store','매장명'],['code','매장코드'],['AP','AP'],['Router','Router'],['POS','POS'],['TV','TV'],['Switch','Switch'],['checked','최근 체크']],
+  device: [['status','상태'],['store','매장명'],['host','Hostname'],['type','장비'],['duration','Duration'],['msg','상세 메시지']],
+};
+
+function colWidths(){
+  if (state.view === 'device'){
+    return {status:'8%', store:'19%', host:'22%', type:'9%', duration:'9%', msg:'33%'};
+  }
+  const enabled = STORE_COLUMNS.filter(k => state.types.has(k));
+  const total = 100 - 28 - 12;
+  const each = enabled.length ? (total / enabled.length) : 0;
+  const out = {store:'28%', code:'12%', checked:'12%'};
+  enabled.forEach(k => out[k] = each.toFixed(2) + '%');
+  return out;
+}
+
+function pill(status, text){
+  const cls = status === 'ONLINE' ? 'st-on' : status === 'OFFLINE' ? 'st-off' : status === 'UNKNOWN' ? 'st-unk' : 'st-day';
+  return `<span class="pill ${cls}">${text}</span>`;
+}
+
+function storeCell(status){
+  if (!status) return '<span class="muted-cell">-</span>';
+  return pill(status, STATUS_LABEL[status]);
+}
+
+/* 매장별 요약 셀 (monitoring_table.store_rows) */
+function summarize(storeName, enabledKinds){
+  const cells = {};
+  for (const kind of enabledKinds){
+    const hosts = devices.filter(d => d.store === storeName && d.type === kind);
+    if (!hosts.length){ cells[kind] = null; continue; }
+    const worstStatus = hosts.map(h => h.status).sort((a,b) => STATUS_ORDER.indexOf(a) - STATUS_ORDER.indexOf(b))[0];
+    const same = hosts.filter(h => h.status === worstStatus).length;
+    let text = STATUS_LABEL[worstStatus];
+    if (hosts.length > 1) text += ` ${same}/${hosts.length}`;
+    cells[kind] = {status: worstStatus, text};
+  }
+  return cells;
+}
+
+function passesFilters(d){
+  if (!state.types.has(d.type)) return false;
+  if (state.excludeDayoff && d.status === 'DAYOFF') return false;
+  if (state.mode === 'CRITICAL' && !ISSUE.has(d.status)) return false;
+  if (state.drill && d.store !== state.drill) return false;
+  const kw = state.search.trim().toLowerCase();
+  if (kw){
+    const hay = `${d.store} ${d.host} ${d.status} ${STATUS_LABEL[d.status]}`.toLowerCase();
+    if (!hay.includes(kw)) return false;
+  }
+  return true;
+}
+
+function renderHead(){
+  const widths = colWidths();
+  const cols = HEAD[state.view].filter(c => state.view !== 'store' || state.types.has(c[0]) || !STORE_COLUMNS.includes(c[0]));
+  colgroup.innerHTML = cols.map(c => `<col style="width:${widths[c[0]] || 'auto'}">`).join('');
+  thead.innerHTML = '<tr>' + cols.map((c, i) => {
+    const cls = (state.view === 'store' && (c[0] === 'code')) || c[0] === 'host' ? 'mono' : '';
+    const num = STORE_COLUMNS.includes(c[0]) || c[0] === 'duration' ? 'num' : '';
+    const sticky = i === 0 && state.view === 'store' ? 'sticky-col' : '';
+    return `<th class="${cls} ${num} ${sticky}">${c[1]}</th>`;
+  }).join('') + '</tr>';
+}
+
+function render(){
+  renderHead();
+  const noTypes = state.types.size === 0;
+  thead.style.display = (noTypes && state.view === 'store') ? 'none' : '';
+  const enabled = STORE_COLUMNS.filter(k => state.types.has(k));
+  const details = devices.filter(passesFilters);
+  let rowsHtml = '';
+
+  if (state.view === 'store'){
+    const sev = st => ({OFFLINE:0, UNKNOWN:1, DAYOFF:2})[st] ?? 3;
+    const names = [...new Set(details.map(d => d.store))].sort((a, b) => {
+      const sa = sev((storeStates.get(a) || {}).all), sb = sev((storeStates.get(b) || {}).all);
+      return sa - sb || a.localeCompare(b, 'ko');
+    });
+    const codes = new Map(stores.map(s => [s.name, s.code]));
+    const duty = new Set(stores.filter(s => s.opt.dutyFree).map(s => s.name));
+    rowsHtml = names.map(name => {
+      const cells = summarize(name, enabled);
+      const st = storeStates.get(name);
+      const overall = st.all || 'ONLINE';
+      const rowCls = overall === 'OFFLINE' ? 'row-off' : overall === 'DAYOFF' ? 'row-day' : overall === 'UNKNOWN' ? 'row-unk' : '';
+      const sel = state.selected === name ? 'is-sel' : '';
+      const checked = devices.filter(d => d.store === name).map(d => d.checked).sort().pop() || '-';
+      const cellHtml = enabled.map(k => {
+        const cell = cells[k];
+        if (!cell) return '<td class="num"><span class="muted-cell">-</span></td>';
+        return `<td class="num">${pill(cell.status, cell.text)}</td>`;
+      }).join('');
+      return `<tr class="${rowCls} ${sel}" data-store="${name}" data-code="${codes.get(name) || ''}" tabindex="0">
+        <td class="sticky-col"><div class="store-cell"><span class="store-name">${name}</span>${duty.has(name) ? '<span class="tag tag--df">면세 DFZ</span>' : ''}${st.all === 'DAYOFF' ? '<span class="tag">휴무</span>' : ''}</div></td>
+        <td class="mono muted-cell">${codes.get(name) || '-'}</td>
+        ${cellHtml}
+        <td class="muted-cell">${checked}</td>
+      </tr>`;
+    }).join('');
+    $('tableTitle').textContent = '매장 현황';
+    const hiddenDay = state.excludeDayoff ? counts.all.DAYOFF : 0;
+    $('countChip').innerHTML = `<b>${fmt(names.length)}</b>개 매장` + (hiddenDay && names.length ? ` <span class="cc-sub">휴무 ${hiddenDay} 제외</span>` : '');
+    $('countChip').title = hiddenDay ? `휴무 매장 ${hiddenDay}곳은 '휴무 매장 제외'로 표시하지 않습니다` : '';
+    $('shownChip').style.display = 'none';
+  } else {
+    rowsHtml = details.map(d => {
+      const rowCls = d.status === 'OFFLINE' ? 'row-off' : d.status === 'DAYOFF' ? 'row-day' : d.status === 'UNKNOWN' ? 'row-unk' : '';
+      const key = `${d.host}|${d.store}`;
+      const sel = state.selected === key ? 'is-sel' : '';
+      return `<tr class="${rowCls} ${sel}" data-store="${d.store}" data-host="${d.host}" data-type="${d.type}" data-key="${key}" tabindex="0">
+        <td>${pill(d.status, d.status === 'ONLINE' ? 'ON' : d.status === 'OFFLINE' ? 'OFF' : d.status === 'UNKNOWN' ? '미확인' : 'DAYOFF')}</td>
+        <td><span class="store-name">${d.store}</span></td>
+        <td class="mono">${d.host}</td>
+        <td>${d.type}</td>
+        <td class="num muted-cell">${d.duration}</td>
+        <td class="muted-cell" title="${d.msg}">${d.msg}</td>
+      </tr>`;
+    }).join('');
+    $('tableTitle').textContent = '장비 상세';
+    $('countChip').innerHTML = `<b>${fmt(new Set(details.map(d => d.host)).size)}</b>대 장비`;
+    $('shownChip').style.display = '';
+    $('shownChip').innerHTML = `매장 <b>${new Set(details.map(d => d.store)).size}</b>`;
+  }
+
+  gridBody.innerHTML = rowsHtml;
+  $('empty').hidden = !!rowsHtml;
+  $('emptyTitle').textContent = state.view === 'store' ? '조건에 맞는 매장이 없습니다' : '조건에 맞는 장비가 없습니다';
+  $('tableScroll').scrollTop = 0;
+}
+
+
+/* ============================================================
+   4. 인터랙션
+   ============================================================ */
+document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
+  state.view = btn.dataset.view;
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  render();
+}));
+
+document.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => {
+  state.mode = btn.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  render();
+  toast(state.mode === 'CRITICAL' ? '장애·점검 대상만 표시합니다' : '전체 현황으로 돌아왔습니다');
+}));
+
+document.querySelectorAll('.chip').forEach(chip => chip.addEventListener('click', () => {
+  const t = chip.dataset.type;
+  if (state.types.has(t)) state.types.delete(t); else state.types.add(t);
+  chip.setAttribute('aria-pressed', String(state.types.has(t)));
+  render();
+}));
+
+$('dayoffToggle').addEventListener('click', () => {
+  state.excludeDayoff = !state.excludeDayoff;
+  $('dayoffToggle').setAttribute('aria-pressed', String(state.excludeDayoff));
+  if (!state.excludeDayoff && state.mode === 'CRITICAL') { /* 휴무 행도 노출 */ }
+  render();
+  toast(state.excludeDayoff ? '휴무 매장을 표에서 제외합니다' : '휴무 매장을 표에 포함합니다');
+});
+
+let searchTimer = null;
+$('searchInput').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { state.search = e.target.value; render(); }, 110);
+});
+$('searchInput').addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ e.target.value = ''; state.search = ''; render(); }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== $('searchInput') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)){
+    e.preventDefault(); $('searchInput').focus();
+  }
+  if (e.key === 'Escape'){ closeCtx(); }
+});
+
+/* 행 선택 · 우클릭 */
+gridBody.addEventListener('click', e => {
+  const tr = e.target.closest('tr'); if (!tr) return;
+  state.selected = state.view === 'store' ? tr.dataset.store : tr.dataset.key;
+  gridBody.querySelectorAll('tr.is-sel').forEach(r => r.classList.remove('is-sel'));
+  tr.classList.add('is-sel');
+});
+
+gridBody.addEventListener('dblclick', e => {
+  const tr = e.target.closest('tr'); if (!tr) return;
+  state.drill = tr.dataset.store;
+  state.view = 'device';
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === 'device')));
+  render();
+  toast(`${tr.dataset.store} — 장비별 상세로 이동했습니다`);
+});
+
+gridBody.addEventListener('contextmenu', e => {
+  const tr = e.target.closest('tr'); if (!tr) return;
+  e.preventDefault();
+  const storeDevices = devices.filter(d => d.store === tr.dataset.store);
+  const target0 = storeDevices.find(d => d.status !== 'ONLINE')
+    || storeDevices.find(d => d.type === 'Router') || storeDevices[0];
+  openCtx(e.clientX, e.clientY, {
+    store: tr.dataset.store,
+    code: tr.dataset.code || (stores.find(x => x.name === tr.dataset.store) || {}).code || '',
+    host: tr.dataset.host || (target0 ? target0.host : ''),
+    scope: tr.dataset.host ? '장비 1대' : `매장 전체 · ${storeDevices.length}대`,
+    type: tr.dataset.type || '매장',
+  });
+  state.selected = state.view === 'store' ? tr.dataset.store : tr.dataset.key;
+  gridBody.querySelectorAll('tr.is-sel').forEach(r => r.classList.remove('is-sel'));
+  tr.classList.add('is-sel');
+});
+
+/* context menu */
+const ctx = $('ctx');
+let ctxData = null;
+function openCtx(x, y, data){
+  ctxData = data;
+  $('ctxTitle').textContent = data.store;
+  $('ctxMeta').textContent = `${data.code} · ${data.scope}`;
+  $('ctxHost').textContent = data.host || data.code;
+  ctx.hidden = false;
+  const r = ctx.getBoundingClientRect();
+  ctx.style.left = Math.min(x, innerWidth - r.width - 10) + 'px';
+  ctx.style.top = Math.min(y, innerHeight - r.height - 10) + 'px';
+  const first = ctx.querySelector('.ctx-item');
+  if (first) first.focus({preventScroll:true});
+}
+
+/* 메뉴 키보드 조작 */
+ctx.addEventListener('keydown', e => {
+  const items = [...ctx.querySelectorAll('.ctx-item')];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown'){ e.preventDefault(); (items[i + 1] || items[0]).focus(); }
+  if (e.key === 'ArrowUp'){ e.preventDefault(); (items[i - 1] || items[items.length - 1]).focus(); }
+  if (e.key === 'Escape'){ closeCtx(); }
+});
+function closeCtx(){ ctx.hidden = true; ctxData = null; }
+document.addEventListener('click', e => { if (!e.target.closest('#ctx')) closeCtx(); });
+addEventListener('scroll', closeCtx, true);
+
+ctx.addEventListener('click', e => {
+  const item = e.target.closest('[data-ctx]'); if (!item || !ctxData) return;
+  const act = item.dataset.ctx;
+  if (act === 'site') toast(`[Open] ${ctxData.host} 상세 페이지를 엽니다 (목업)`);
+  if (act === 'ping') toast(`PING 테스트 — ${ctxData.host} 관리자 콘솔 실행 (목업)`);
+  if (act === 'site' && ctxData.scope.startsWith('매장')) toast(`[Open] ${ctxData.code} 상세 조회 — 장비 ${ctxData.scope} (목업)`);
+  if (act === 'device'){
+    state.drill = ctxData.store;
+    state.view = 'device';
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === 'device')));
+    render();
+    toast(`${ctxData.store} 장비별 보기`);
+  }
+  closeCtx();
+});
+
+/* 툴바 · 헤더 액션 */
+const clock = () => {
+  const d = new Date();
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+};
+function busy(btn, ms, after){
+  btn.classList.add('is-busy');
+  setTimeout(() => { btn.classList.remove('is-busy'); after && after(); }, ms);
+}
+function logLine(text){
+  $('tickerText').innerHTML = `<span class="ts">[${clock()}]</span> ${text}`;
+}
+
+$('btnRefresh').addEventListener('click', e => {
+  const track = $('progressTrack');
+  track.classList.add('is-busy');
+  busy(e.currentTarget, 950, () => {
+    track.classList.remove('is-busy');
+    $('syncTime').textContent = clock();
+    logLine('<b>전체 시스템 조회 완료</b> — 142개 매장 동기화 · Thruk 140 / POS 139 / TV 138');
+    toast('전체 매장 142곳을 다시 조회했습니다');
+  });
+});
+
+document.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', e => {
+  e.stopPropagation();
+  const card = b.closest('.kpi');
+  const ring = card.querySelector('.ring');
+  b.classList.add('is-busy'); ring.classList.add('is-busy');
+  setTimeout(() => {
+    b.classList.remove('is-busy'); ring.classList.remove('is-busy');
+    $('syncTime').textContent = clock();
+    const src = b.dataset.refresh;
+    logLine(`<b>[${src}] 모듈 재조회 완료</b> — ${counts[src].total}개 매장 · 정상 ${counts[src].ONLINE}`);
+    toast(`[${src}] ${counts[src].total}개 매장을 다시 조회했습니다`);
+  }, 820);
+}));
+
+/* 모듈 카드 클릭 → 해당 모듈 장비만 필터 */
+const MODULE_TYPES = {THRUK:['Router','AP','Switch'], POS:['POS'], TV:['TV']};
+document.querySelectorAll('.kpi[data-src]').forEach(card => {
+  const src = card.dataset.src;
+  const apply = () => {
+    state.types = new Set(MODULE_TYPES[src]);
+    state.mode = 'ALL';
+    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(state.types.has(c.dataset.type))));
+    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === 'ALL')));
+    $('kpiAll').classList.remove('is-active');
+    render();
+    toast(`${src} 장비만 표시합니다`);
+  };
+  card.addEventListener('click', e => { if (!e.target.closest('.mini-refresh')) apply(); });
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); apply(); } });
+});
+
+$('kpiAll').addEventListener('click', () => {
+  const critBtn = document.querySelector('[data-mode="CRITICAL"]');
+  state.mode = state.mode === 'CRITICAL' ? 'ALL' : 'CRITICAL';
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
+  $('kpiAll').classList.toggle('is-active', state.mode === 'CRITICAL');
+  render();
+  toast(state.mode === 'CRITICAL' ? '장애·점검 대상만 표시합니다' : '전체 현황으로 돌아왔습니다');
+});
+
+document.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', e => {
+  const act = btn.dataset.act;
+  const map = {
+    stores: '매장 관리 창을 엽니다 (목업)',
+    widget: '위젯 모드 — 별도 창으로 분리합니다 (목업)',
+    help: '도움말 — 단축키·상태 표기 안내 (목업)',
+    dayoffRefresh: '🔄 휴무일 갱신 — 공식 휴무일 크롤링을 시작합니다 (목업)',
+    manualDayoff: '📝 수동 등록 — 휴무일 수동 등록 창 (목업)',
+    monthly: '📅 이달의 휴무 — 자동 9건 · 수동 3건 (목업)',
+    exclusion: '감시 제외 현황 — 3개 매장 / 5대 (목업)',
+    log: '📝 시스템 로그 히스토리를 엽니다 (목업)',
+    selectAll: null, clearAll: null, reset: null,
+  };
+  if (act === 'selectAll'){
+    state.types = new Set(TYPES);
+    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'true'));
+    render(); toast('모든 장비 종류를 선택했습니다'); return;
+  }
+  if (act === 'clearAll'){
+    state.types = new Set();
+    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    render(); toast('모든 장비 종류를 해제했습니다'); return;
+  }
+  if (act === 'reset'){
+    state.search = ''; $('searchInput').value = '';
+    state.types = new Set(TYPES); state.mode = 'ALL'; state.drill = null;
+    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'true'));
+    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === 'ALL')));
+    render(); toast('필터를 초기화했습니다'); return;
+  }
+  if (map[act]) toast(map[act]);
+}));
+
+/* drill-down chip 제거용 (표시는 table-head 안) */
+function renderDrill(){
+  const old = document.querySelector('.drill-chip');
+  if (old) old.remove();
+  if (!state.drill) return;
+  const chip = document.createElement('span');
+  chip.className = 'drill-chip';
+  chip.innerHTML = `${state.drill} 장비 상세<button aria-label="드릴다운 해제">✕</button>`;
+  chip.querySelector('button').addEventListener('click', () => { state.drill = null; render(); });
+  $('tableTitle').after(chip);
+}
+
+/* toast */
+let toastTimer = [];
+function toast(msg){
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span class="td"></span>${msg}`;
+  $('toasts').appendChild(el);
+  const t = setTimeout(() => {
+    el.classList.add('is-out');
+    setTimeout(() => el.remove(), 220);
+  }, 2600);
+  toastTimer.push(t);
+  while ($('toasts').children.length > 3) $('toasts').firstElementChild.remove();
+}
+
+/* ============================================================
+   5. 첫 렌더
+   ============================================================ */
+const _render = render;
+render = function(){ _render(); renderDrill(); };
+render();
+</script>
+<script>
+/* ============================================================
+   Portfolio Demo layer — Action Sheet / PING / 상세조회 시뮬레이션
+   (정적 샘플 데이터 위에서만 동작합니다)
+   ============================================================ */
+(function(){
+  const el = id => document.getElementById(id);
+  const tbody = el('tbody');
+  const sheet = el('sheet'), sheetBg = el('sheetBackdrop');
+  const ping = el('pingModal'), pingBg = el('pingBackdrop');
+  const detail = el('detailModal'), detailBg = el('detailBackdrop');
+  let target = null, pingTimer = null;
+
+  const ipOf = host => {
+    let h = 7;
+    for (const ch of String(host)) h = (h * 33 + ch.charCodeAt(0)) % 9973;
+    return `10.20.${1 + (h % 60)}.${2 + (h % 250)}`;
+  };
+  const devsOf = name => devices.filter(d => d.store === name);
+
+  function payload(tr){
+    const name = tr.dataset.store || '';
+    const list = devsOf(name);
+    const code = tr.dataset.code || (stores.find(s => s.name === name) || {}).code || '';
+    const fallback = list.find(d => d.status !== 'ONLINE') || list.find(d => d.type === 'Router') || list[0] || {};
+    const host = tr.dataset.host || fallback.host || '';
+    const type = tr.dataset.type || (host ? (list.find(d => d.host === host) || {}).type : '') || '매장';
+    return { store: name || host, code, host, type, count: list.length };
+  }
+
+  /* ---------- action sheet ---------- */
+  function openSheet(tr){
+    target = payload(tr);
+    el('sheetTitle').textContent = target.store;
+    el('sheetMeta').textContent = `${target.code || '—'} · ${target.host || '매장 전체'}${target.count ? ` · ${target.count}대` : ''}`;
+    sheetBg.hidden = false; sheet.hidden = false;
+    const first = sheet.querySelector('.sheet-item');
+    if (first) first.focus({preventScroll: true});
+  }
+  function closeSheet(){ sheetBg.hidden = true; sheet.hidden = true; }
+
+  tbody.addEventListener('click', e => {
+    const tr = e.target.closest('tr');
+    if (!tr) return;
+    openSheet(tr);
+  });
+  tbody.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const tr = e.target.closest('tr');
+    if (!tr) return;
+    e.preventDefault(); openSheet(tr);
+  });
+  sheetBg.addEventListener('click', closeSheet);
+  sheet.addEventListener('click', e => {
+    const btn = e.target.closest('[data-sheet]');
+    if (!btn) return;
+    const act = btn.dataset.sheet, t = target;
+    closeSheet();
+    if (act === 'cancel' || !t) return;
+    if (act === 'ping') openPing(t);
+    else if (act === 'site') openDetail(t);
+    else if (act === 'device'){
+      state.drill = t.store; state.view = 'device';
+      document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === 'device')));
+      render();
+      toast(`${t.store} — 장비별 상세로 이동했습니다`);
+    }
+  });
+
+  /* ---------- PING ---------- */
+  function openPing(t){
+    target = t;
+    const host = t.host || t.code || t.store;
+    el('pingTarget').textContent = `${host}  ·  ${ipOf(host)}`;
+    el('pingStats').hidden = true;
+    pingBg.hidden = false; ping.hidden = false;
+    runPing(host);
+  }
+  function runPing(host){
+    clearTimeout(pingTimer);
+    const log = el('pingLog');
+    const dev = devices.find(d => d.host === host) || devices.find(d => d.store === target.store);
+    const status = dev ? dev.status : 'ONLINE';
+    log.innerHTML = `<span class="dim">${clock()}  PING ${host} (${ipOf(host)}) — 4 packets, 56 data bytes</span>`;
+    let i = 0, ok = 0;
+    const times = [];
+    const step = () => {
+      i++;
+      if (status === 'OFFLINE' || (status === 'UNKNOWN' && i === 3)){
+        log.innerHTML += `\n<span class="bad">Request timeout for icmp_seq ${i}</span>`;
+      } else {
+        const ms = (1.8 + Math.random() * 9.4);
+        ok++; times.push(ms);
+        log.innerHTML += `\n64 bytes from ${ipOf(host)}: icmp_seq=${i} ttl=63 time=${ms.toFixed(1)} ms`;
+      }
+      log.scrollTop = log.scrollHeight;
+      if (i < 4){ pingTimer = setTimeout(step, 470); return; }
+      const lost = 4 - ok;
+      const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
+      log.innerHTML += `\n\n<span class="${lost ? 'bad' : 'ok'}">--- ${host} ping statistics ---</span>\n4 packets transmitted, ${ok} received, ${lost * 25}% packet loss, time 1503ms`
+        + (times.length ? `\nrtt min/avg/max = ${Math.min(...times).toFixed(1)}/${avg.toFixed(1)}/${Math.max(...times).toFixed(1)} ms` : '');
+      log.scrollTop = log.scrollHeight;
+      el('pingStats').hidden = false;
+      el('pStatOk').textContent = `${ok} / 4`;
+      el('pStatRtt').textContent = times.length ? `${avg.toFixed(1)} ms` : '—';
+      el('pStatLoss').textContent = `${lost * 25}%`;
+      const verdict = lost === 4 ? '응답 없음' : lost ? '불안정' : '정상';
+      el('pStatVerdict').textContent = verdict;
+      el('pStatVerdict').style.color = lost === 4 ? 'var(--danger)' : lost ? 'var(--warning)' : 'var(--success)';
+    };
+    pingTimer = setTimeout(step, 320);
+  }
+  el('pingAgain').addEventListener('click', () => { if (target) runPing(target.host || target.code || target.store); });
+
+  /* ---------- site detail ---------- */
+  function openDetail(t){
+    target = t;
+    const list = devsOf(t.store);
+    el('detailTitle').textContent = t.store;
+    const latest = list.map(d => d.checked).sort().pop() || '—';
+    el('detailMeta').textContent = `${t.code || '—'} · ${list.length}대 장비 · 최근 체크 ${latest}`;
+    const groups = [['THRUK', ['Router', 'AP', 'Switch'], '네트워크 (AP · Router · Switch)'], ['POS', ['POS'], 'POS (PC)'], ['TV', ['TV'], 'TV (Signage)']];
+    const body = el('detailBody');
+    body.innerHTML = groups.map(([key, types, label]) => {
+      const rows = list.filter(d => types.includes(d.type));
+      if (!rows.length) return '';
+      const st = storeStates.get(t.store) || {};
+      const worst = st[key] || 'ONLINE';
+      const text = { ONLINE: 'ON', OFFLINE: 'OFF', UNKNOWN: '미확인', DAYOFF: 'DAYOFF' }[worst] || worst;
+      return `<section class="detail-mod">
+        <div class="dm-head">${label}<span class="m">${rows.length}대 · ${text}</span></div>
+        ${rows.map(d => `<div class="detail-row">
+          <span class="h">${d.host}</span>
+          <span class="ty">${d.type}</span>
+          ${pill(d.status, { ONLINE: 'ON', OFFLINE: 'OFF', UNKNOWN: '미확인', DAYOFF: 'DAYOFF' }[d.status])}
+          <span class="ms" title="${d.msg}">${d.msg}</span>
+        </div>`).join('')}
+      </section>`;
+    }).join('') || '<p style="font-size:12px;color:#8b98a9">표시할 장비가 없습니다.</p>';
+    el('detailOpen').onclick = () => {
+      toast(`[목업] ${t.code || t.store} 관제 사이트 상세 페이지로 이동합니다`);
+      closeDetail();
+    };
+    detailBg.hidden = false; detail.hidden = false;
+  }
+  function closeDetail(){ detailBg.hidden = true; detail.hidden = true; }
+
+  /* ---------- close handling ---------- */
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.close === 'ping'){ clearTimeout(pingTimer); pingBg.hidden = true; ping.hidden = true; }
+    if (b.dataset.close === 'detail') closeDetail();
+  }));
+  pingBg.addEventListener('click', () => { clearTimeout(pingTimer); pingBg.hidden = true; ping.hidden = true; });
+  detailBg.addEventListener('click', closeDetail);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!sheet.hidden) closeSheet();
+    if (!ping.hidden){ clearTimeout(pingTimer); pingBg.hidden = true; ping.hidden = true; }
+    if (!detail.hidden) closeDetail();
+  });
+})();
+</script>
+</body>
+</html>
